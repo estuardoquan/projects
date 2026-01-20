@@ -1,0 +1,22 @@
+- server:
+      port: 443
+      domain:
+          subject: shop.recsa.local
+      https: /var/local/step
+      log: /var/log/nginx
+      locations:
+          - type: proxy_pass
+            value: https://app-server:3000
+            include: /etc/nginx/includes/default.proxy.conf
+      redirect: 80
+- server:
+      port: 443
+      domain:
+          subject: vite.recsa.local
+      https: /var/local/step
+      log: /var/log/nginx
+      locations:
+          - type: proxy_pass
+            value: https://app-vite:5173
+            include: /etc/nginx/includes/default.proxy.conf
+      redirect: 80

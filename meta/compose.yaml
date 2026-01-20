@@ -1,0 +1,62 @@
+networks:
+    redis:
+        driver: bridge
+    default:
+        driver: bridge
+    ca:
+        external: true
+        name: step_ca_network
+    ipvlan:
+        external: true
+        name: ipvlan_network
+volumes:
+    redis:
+        driver: local
+secrets:
+    provisioner_password:
+        file: $SECRETS_PROVISIONER_PASSWORD_FILE
+services:
+    crt:
+        image: dqio/crtpatch:latest
+        environment:
+            STEP_INIT_NAME: $CRT_STEP_INIT_NAME
+            STEP_INIT_DNS: $CRT_STEP_INIT_DNS
+            STEP_CA_URL: $CRT_STEP_CA_URL
+            STEP_FINGERPRINT: $CRT_STEP_FINGERPRINT
+            STEP_KID: $CRT_STEP_KID
+            STEP_RENEW_PERIOD: $CRT_STEP_RENEW_PERIOD
+            STEP_PROVISIONER_PASSWORD_FILE: /run/secrets/provisioner_password
+        volumes:
+            - ./.tmp/step:/var/local/step
+        secrets:
+            - provisioner_password
+        networks:
+            - ca
+    redis:
+        image: redis:alpine
+        volumes:
+            - redis:/data
+        networks:
+            - redis
+    ws:
+        image: dqio/node:latest
+        environment:
+            WS_VERIFY_TOKEN: ${WS_VERIFY_TOKEN}
+            WS_REDIS_HOST: redis
+        volumes:
+            - ./ws:/home/node/app
+        networks:
+            - default
+            - redis
+    servers:
+        image: dqio/servers:latest
+        environment:
+            SERVER_YAML: /etc/nginx/yaml/servers.yaml
+            SERVER_WATCH_CRT: /var/local/step/site.crt
+        volumes:
+            - ./.tmp/step:/var/local/step:ro
+            - ./servers.yaml:/etc/nginx/yaml/servers.yaml
+        networks:
+            default: {}
+            ipvlan:
+                ipv4_address: $SERVER_IPVLAN_ADDRESS

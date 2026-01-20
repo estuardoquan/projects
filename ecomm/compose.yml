@@ -1,0 +1,150 @@
+networks:
+    backend_network:
+        name: ${PROJECT_NAME}_backend_network
+        driver: bridge
+    frontend_network:
+        name: ${PROJECT_NAME}_frontend_network
+        driver: bridge
+    ca:
+        external: true
+        name: step_ca_network
+    ipvlan:
+        external: true
+        name: ipvlan_network
+volumes:
+    mysql:
+        name: ${PROJECT_NAME}_mysql_volume
+        driver: local
+    minio:
+        name: ${PROJECT_NAME}_minio_volume
+        driver: local
+    redis:
+        name: ${PROJECT_NAME}_redis_volume
+        driver: local
+    step:
+        name: ${PROJECT_NAME}_step_volume
+        driver: local
+secrets:
+    provisioner_password:
+        file: $SECRETS_PROVISIONER_PASSWORD_FILE
+services:
+    crt:
+        container_name: ${PROJECT_NAME}_crt_service
+        image: dqio/crtpatch:latest
+        environment:
+            STEP_INIT_NAME: $CRT_STEP_INIT_NAME
+            STEP_INIT_DNS: $CRT_STEP_INIT_DNS
+            STEP_CA_URL: $CRT_STEP_CA_URL
+            STEP_FINGERPRINT: $CRT_STEP_FINGERPRINT
+            STEP_KID: $CRT_STEP_KID
+            STEP_RENEW_PERIOD: $CRT_STEP_RENEW_PERIOD
+            STEP_PROVISIONER_PASSWORD_FILE: /run/secrets/provisioner_password
+        volumes:
+            - step:/var/local/step
+        secrets:
+            - provisioner_password
+        networks:
+            - ca
+    db:
+        container_name: ${PROJECT_NAME}_db_service
+        image: mysql:latest
+        environment:
+            MYSQL_DATABASE: $DB_MYSQL_DATABASE
+            MYSQL_ROOT_HOST: '%'
+            MYSQL_ROOT_PASSWORD: $DB_MYSQL_PASSWORD
+        volumes:
+            - mysql:/var/lib/mysql
+        networks:
+            - backend_network
+    redis:
+        container_name: ${PROJECT_NAME}_redis_service
+        image: redis:alpine
+        volumes:
+            - redis:/data
+        networks:
+            - backend_network
+    storage:
+        container_name: ${PROJECT_NAME}_storage_service
+        image: dqio/minio:latest
+        volumes:
+            - minio:/home/storage/data
+            - step:/var/local/step
+        environment:
+            MINIO_ROOT_USER: $STORAGE_MINIO_ROOT_USER
+            MINIO_ROOT_PASSWORD: $STORAGE_MINIO_ROOT_PASSWORD
+            MINIO_BROWSER_REDIRECT_URL: $STORAGE_MINIO_BROWSER_REDIRECT_URL
+        networks:
+            - frontend_network
+    php:
+        container_name: ${PROJECT_NAME}_php_service
+        image: dqio/php:dev
+        volumes:
+            - ./api:/var/www/html
+        networks:
+            - backend_network
+        depends_on:
+            - db
+            - redis
+    php-vite:
+        container_name: ${PROJECT_NAME}_php_vite_service
+        image: dqio/node:latest
+        environment:
+            VITECONFIG_HMR_HOST: $PHP_VITECONFIG_HMR_HOST
+            VITECONFIG_HMR_CLIENTPORT: 443
+            VITECONFIG_STEPPATH: /var/local/step
+        volumes:
+            - step:/var/local/step:ro
+            - ./api:/home/node/app
+        networks:
+            - frontend_network
+        depends_on:
+            - crt
+            - php
+    php-server:
+        container_name: ${PROJECT_NAME}_php_server_service
+        image: dqio/servers:latest
+        environment:
+            SERVER_YAML: /etc/nginx/yaml/default.php.yaml
+            SERVER_WATCH_CRT: /var/local/step/site.crt
+        volumes:
+            - step:/var/local/step:ro
+            - ./api:/var/www/html
+        networks:
+            - backend_network
+            - frontend_network
+        depends_on:
+            - crt
+            - php
+    websockets:
+        container_name: ${PROJECT_NAME}_websockets_service
+        image: dqio/node:latest
+        environment:
+            WS_CRT: /var/local/step
+            WS_REDIS_HOST: redis
+        volumes:
+            - step:/var/local/step:ro
+            - ./websockets:/home/node/app
+        networks:
+            - backend_network
+            - frontend_network
+        depends_on:
+            - crt
+            - php
+    servers:
+        container_name: ${PROJECT_NAME}_server_service
+        image: dqio/servers:latest
+        environment:
+            SERVER_YAML: /etc/nginx/yaml/servers.yaml
+            SERVER_WATCH_CRT: /var/local/step/site.crt
+        volumes:
+            - step:/var/local/step:ro
+            - ./servers/dev.servers.yaml:/etc/nginx/yaml/servers.yaml
+        networks:
+            frontend_network:
+            ipvlan:
+                ipv4_address: $SERVER_IPVLAN_ADDRESS
+        depends_on:
+            - crt
+            - php-vite
+            - php-server
+            - storage

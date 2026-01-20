@@ -1,0 +1,20 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "start": "vite"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-vue": "^5.2.4",
+        "autoprefixer": "^10.4.21",
+        "axios": "^1.9.0",
+        "bootstrap-icons": "^1.13.1",
+        "bootstrap-scss": "^5.3.3",
+        "laravel-vite-plugin": "^1.2.0",
+        "sass": "^1.89.0",
+        "vite": "^6.3",
+        "vite-plugin-smallstep": "github:estuardoquan/vite-plugin-smallstep",
+        "vue": "^3.5.15"
+    }
+}
