@@ -1,7 +1,3 @@
-/.tmp
-/node_modules
-/redis
-
 # local env files
 .env
 .env.backup

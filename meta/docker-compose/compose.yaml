@@ -1,0 +1,28 @@
+volumes:
+    redis:
+        driver: local
+services:
+    redis:
+        extends:
+            file: $TEMPLATE_DB_REDIS
+            service: redis
+        volumes:
+            - redis:/data
+    ws:
+        extends:
+            file: $TEMPLATE_NODE_WS
+            service: ws
+        environment:
+            NODE_WS_VERIFY_TOKEN: $WS_VERIFY_TOKEN
+        volumes:
+            - ./ws:/home/node/app
+    nginx:
+        extends:
+            file: $TEMPLATE_NGINX_SERVER
+            service: server
+        volumes:
+            - crt:$NGINX_SERVER_WATCH_CRT:ro
+            - ./servers.yaml:$NGINX_SERVER_YAML
+        depends_on:
+            - ws
+        restart: unless-stopped
