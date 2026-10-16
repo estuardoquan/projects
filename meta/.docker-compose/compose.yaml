@@ -1,7 +1,19 @@
 volumes:
+    crt:
+        driver: local
     redis:
         driver: local
+secrets:
+    provisioner_password:
+        file: $STEP_PROVISIONER_PASSWORD_FILE
 services:
+    crt:
+        extends:
+            file: $TEMPLATE_STEP_CRT
+            service: crt
+        volumes:
+            - crt:/var/local/step
+        restart: unless-stopped
     redis:
         extends:
             file: $TEMPLATE_DB_REDIS
@@ -13,7 +25,7 @@ services:
             file: $TEMPLATE_NODE_WS
             service: ws
         environment:
-            NODE_WS_VERIFY_TOKEN: $WS_VERIFY_TOKEN
+            WS_VERIFY_TOKEN: $NODE_WS_VERIFY_TOKEN
         volumes:
             - ./ws:/home/node/app
     nginx:

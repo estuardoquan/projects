@@ -87,7 +87,7 @@ export default (async () => {
 
 	router.use(express.json());
 
-	router.get('/', (req, res) => {
+	router.get('/meta', (req, res) => {
 		const {
 			'hub.mode': mode,
 			'hub.challenge': challenge,
@@ -103,7 +103,7 @@ export default (async () => {
 		}
 	});
 
-	router.post('/', async (req, res) => {
+	router.post('/meta', async (req, res) => {
 		const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
 
 		const { object, entry } = req.body;
