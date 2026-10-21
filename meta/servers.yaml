@@ -3,7 +3,10 @@
       domain:
           subject: www.meta.local
           alternate: meta.local
-      https: /var/local/step
+      https:
+          path: /etc/letsencrypt/live/sglobalgoods.com
+          crt: fullchain.pem
+          key: privkey.pem
       log: /var/log/nginx
       locations:
           - type: proxy_pass

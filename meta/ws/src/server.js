@@ -86,8 +86,12 @@ export default (async () => {
 	const router = express();
 
 	router.use(express.json());
-
-	router.get('/meta', (req, res) => {
+    
+    router.get('/', (req, res) => {
+	    res.send('Hello from express server.');
+    });
+	
+    router.get('/meta', (req, res) => {
 		const {
 			'hub.mode': mode,
 			'hub.challenge': challenge,

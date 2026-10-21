@@ -1,25 +1,17 @@
 volumes:
     crt:
-        driver: local
+        external: true
+        name: step_crt_jwt
     redis:
         driver: local
-secrets:
-    provisioner_password:
-        file: $STEP_PROVISIONER_PASSWORD_FILE
 services:
-    crt:
-        extends:
-            file: $TEMPLATE_STEP_CRT
-            service: crt
-        volumes:
-            - crt:/var/local/step
-        restart: unless-stopped
     redis:
         extends:
             file: $TEMPLATE_DB_REDIS
             service: redis
         volumes:
             - redis:/data
+        restart: unless-stopped
     ws:
         extends:
             file: $TEMPLATE_NODE_WS
@@ -27,13 +19,15 @@ services:
         environment:
             WS_VERIFY_TOKEN: $NODE_WS_VERIFY_TOKEN
         volumes:
+            - crt:/var/local/step:ro
             - ./ws:/home/node/app
+        restart: unless-stopped
     nginx:
         extends:
             file: $TEMPLATE_NGINX_SERVER
             service: server
         volumes:
-            - crt:$NGINX_SERVER_WATCH_CRT:ro
+            - crt:/var/local/step:ro
             - ./servers.yaml:$NGINX_SERVER_YAML
         depends_on:
             - ws
